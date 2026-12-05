@@ -1,0 +1,17 @@
+{
+  "name": "family-cookbook-prices",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily supermarket prices (Israeli price transparency files) filtered to the family-cookbook ingredient dictionary.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "build": "node src/build.mjs",
+    "publish": "node src/publish.mjs",
+    "export-dictionary": "node --experimental-strip-types scripts/export-dictionary.mjs"
+  }
+}
