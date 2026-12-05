@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/**/*.test.mjs\"",
     "build": "node src/build.mjs",
     "publish": "node src/publish.mjs",
     "export-dictionary": "node --experimental-strip-types scripts/export-dictionary.mjs"
