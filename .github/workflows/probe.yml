@@ -1,0 +1,32 @@
+name: Probe
+
+# One-off check, started by hand: can the price-transparency portals of the Israeli supermarket chains
+# be reached from GitHub's runners (which sit outside Israel)? It only sends a handful of plain GET
+# requests and prints the HTTP status, the size and the time. It stores nothing and needs no secrets.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Where does this runner appear to be?
+        run: |
+          echo "country: $(curl -s --max-time 10 https://ipinfo.io/country || echo unknown)"
+      - name: Reach each portal
+        run: |
+          UA='family-cookbook-price-probe (+https://github.com/omonzon/family-cookbook-prices)'
+          probe() {
+            local name="$1" url="$2"
+            printf '%-12s ' "$name"
+            curl -s -o /dev/null --max-time 30 -A "$UA" \
+              -w 'http=%{http_code} bytes=%{size_download} time=%{time_total}s\n' "$url" \
+              || echo "failed (curl exit $?)"
+          }
+          probe shufersal 'https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=5&storeId=0&page=1'
+          probe cerberus  'https://url.publishedprices.co.il/login'
+          probe carrefour 'https://prices.carrefour.co.il/'
+          probe victory   'https://laibcatalog.co.il/webapi/api/getfiles?edi=7290696200003'
