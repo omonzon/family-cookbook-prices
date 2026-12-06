@@ -180,6 +180,10 @@
     "breakfast-cereal": { "starts": ["קורנפלקס"], "not": ["דבש", "מייפל", "שוקו", "שוקולד", "ללא", "פיטנס", "קינמון", "אגוזי", "מצופה", "מתוק", "כריות"], "unit": "kg", "size": [250, 1000], "unitPrice": [10, 60], "_why": "Plain cornflakes." },
     "labane": { "starts": ["לבנה", "גבינת לבנה"], "not": ["בשמן", "זעתר", "ציזיקי", "עיזים", "בופאלו", "למריחה", "כדורי", "שום", "עשבי", "שמן", "וזעתר"], "unit": "kg", "unitPrice": [20, 120] },
     "schnitzel": { "starts": ["שניצל עוף טרי", "שניצל עוף", "חזה עוף לשניצל"], "not": ["בציפוי", "מיני", "דקיק", "פריך", "פנקו", "תירס", "צמחי", "הצומח", "טבעול", "מוכן", "אפוי", "מטוגן", "ללא", "דינוזאורים", "דובונים"], "weighted": "only", "unit": "kg", "unitPrice": [25, 90], "_why": "Raw chicken cutlets by weight, as recipes mean them; breaded ready schnitzels are another product." },
-    "water": { "starts": ["מים מינרליים"], "not": ["מוגזים", "בטעם", "תינוקות", "בתוספת"], "unit": "l", "size": [1500, 2000], "unitPrice": [1, 8] }
+    "water": { "starts": ["מים מינרליים"], "not": ["מוגזים", "בטעם", "תינוקות", "בתוספת"], "unit": "l", "size": [1500, 2000], "unitPrice": [1, 8] },
+    "_round3": "Added 6.12.2026 (round 3): seeds that had no rule.",
+    "chia": { "starts": ["זרעי ציה", "ציה"], "not": ["חטיף", "משקה", "פודינג", "יוגורט", "דייסה"], "unit": "kg", "unitPrice": [15, 150] },
+    "flaxseed": { "starts": ["זרעי פשתן", "פשתן"], "not": ["טחון", "טחונים", "טחונה", "שמן", "קמח"], "unit": "kg", "unitPrice": [8, 100], "_why": "Whole seeds; ground flax and flax oil are other products." },
+    "sunflower-seeds": { "starts": ["גרעיני חמניות"], "not": ["במלח", "עם מלח", "מלוחים", "מיקס", "פסים", "מתובלים"], "unit": "kg", "unitPrice": [15, 150], "_why": "Shelled seeds for baking and salads, not the salted snack." }
   }
 }
