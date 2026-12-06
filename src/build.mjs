@@ -1,6 +1,6 @@
 // npm run build [-- --chains shufersal,ramilevi --max-stores 5 --geocode-minutes 25 --min-items 15]
 // Fetches each chain's Stores and PriceFull files, keeps the items that match the dictionary
-// rules, writes out/stores.json and out/prices/<chain>/<storeId>.json (DATA_CONTRACT.md), validates
+// rules, adds a display-only promotion text from the store's PromoFull (src/promo.mjs), writes out/stores.json and out/prices/<chain>/<storeId>.json (DATA_CONTRACT.md), validates
 // every file, and prints a run report (also out/report.json). A chain that fails is recorded and the
 // others go on. Exit code 1 when every chain failed.
 import { mkdirSync, rmSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -12,7 +12,8 @@ import { ramilevi, yochananof, osherad, tivtaam } from './fetch/cerberus.mjs';
 import { victory } from './fetch/victory.mjs';
 import { parsePriceFull } from './parse.mjs';
 import { pruneRaw } from './http.mjs';
-import { loadRules, matchStore } from './match.mjs';
+import { loadRules, matchStoreDetailed } from './match.mjs';
+import { attachPromos, israelNow } from './promo.mjs';
 import { loadCbs, storeEntry, isOnline, Geocoder } from './stores.mjs';
 import { validateStores, validatePrices, MAX_STORE_FILE_BYTES } from './validate.mjs';
 
@@ -48,8 +49,27 @@ const write = (path, obj) => {
   return Buffer.byteLength(text);
 };
 
+/**
+ * Adds `promo` to the matched items from the store's PromoFull (display only). Never fails the store:
+ * no file or a bad one leaves the items without promotions and is counted in the report.
+ */
+async function addPromos(chain, storeId, detailed, r, now) {
+  if (!chain.promoFullInfo) return 0;
+  try {
+    if (!(await chain.promoFullInfo(storeId))) {
+      r.promoNoFile++;
+      return 0;
+    }
+    return attachPromos(detailed, await chain.fetchPromoFull(storeId), { now });
+  } catch (e) {
+    for (const d of Object.values(detailed)) delete d.item.promo;
+    r.promoFailed.push(`${storeId}: ${e.message}`.slice(0, 200));
+    return 0;
+  }
+}
+
 async function buildChain(chain, rules, o, report) {
-  const r = { chain: chain.id, listed: 0, online: 0, withPrices: 0, written: 0, tooFew: 0, failed: [], itemsTried: Object.keys(rules).length, matchedAvg: 0, ids: {}, ms: 0, error: null };
+  const r = { chain: chain.id, listed: 0, online: 0, withPrices: 0, written: 0, tooFew: 0, failed: [], itemsTried: Object.keys(rules).length, matchedAvg: 0, ids: {}, promoFiles: 0, promoItems: 0, promoNoFile: 0, promoFailed: [], ms: 0, error: null };
   report.chains.push(r);
   const t0 = Date.now();
   const kept = [];
@@ -69,18 +89,22 @@ async function buildChain(chain, rules, o, report) {
     await pool(todo.slice(0, o.maxStores), o.concurrency, async ({ s, info }) => {
       try {
         const items = parsePriceFull(await chain.fetchPriceFull(s.id)).items;
-        const matched = matchStore(items, rules);
+        const detailed = matchStoreDetailed(items, rules);
+        const matched = Object.fromEntries(Object.entries(detailed).map(([id, d]) => [id, d.item]));
         const n = Object.keys(matched).length;
         if (n < o.minItems) {
           r.tooFew++;
           return;
         }
+        const promos = await addPromos(chain, s.id, detailed, r, o.now);
         const doc = { schema: 1, chain: chain.id, store: s.id, updated: info.updated, items: matched };
         const errs = validatePrices(doc, { chain: chain.id, store: s.id, dictionary: DICT });
         if (errs.length) throw new Error(errs.slice(0, 3).join('; '));
         const bytes = write(join(OUT, 'prices', chain.id, `${s.id}.json`), doc);
         if (bytes > MAX_STORE_FILE_BYTES) throw new Error(`file is ${bytes} bytes`);
         total += n;
+        r.promoItems += promos;
+        if (promos) r.promoFiles++;
         for (const id of Object.keys(matched)) r.ids[id] = (r.ids[id] ?? 0) + 1;
         r.written++;
         kept.push(s);
@@ -97,7 +121,7 @@ async function buildChain(chain, rules, o, report) {
 }
 
 export async function build(argv = process.argv.slice(2)) {
-  const o = args(argv);
+  const o = { ...args(argv), now: israelNow() };
   const rules = loadRules();
   const cbs = loadCbs();
   const started = new Date();
@@ -155,8 +179,9 @@ function printReport(rep) {
   console.log('\n== run report');
   for (const r of rep.chains) {
     if (r.error) console.log(`${r.chain.padEnd(11)} FAILED  ${r.error}`);
-    else console.log(`${r.chain.padEnd(11)} listed ${r.listed}, online ${r.online}, with prices ${r.withPrices}, written ${r.written}, too few items ${r.tooFew}, failed ${r.failed.length}; ids matched ${r.matchedAvg} of ${r.itemsTried} on average; ${(r.ms / 1000).toFixed(0)} s`);
+    else console.log(`${r.chain.padEnd(11)} listed ${r.listed}, online ${r.online}, with prices ${r.withPrices}, written ${r.written}, too few items ${r.tooFew}, failed ${r.failed.length}; ids matched ${r.matchedAvg} of ${r.itemsTried} on average; promos on ${r.promoItems} items in ${r.promoFiles} files (no PromoFull ${r.promoNoFile}, failed ${r.promoFailed.length}); ${(r.ms / 1000).toFixed(0)} s`);
     for (const f of r.failed.slice(0, 5)) console.log(`            ! ${f}`);
+    for (const f of r.promoFailed.slice(0, 3)) console.log(`            ! promo ${f}`);
   }
   const g = rep.geocode;
   console.log(`geocode     ${g.placed} of ${g.stores} stores placed; cache hits ${g.hits}, lookups ${g.lookups} (found ${g.found}, missed ${g.missed}), left for later ${g.skipped}`);

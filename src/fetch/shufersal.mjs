@@ -1,4 +1,4 @@
-// Shufersal: prices.shufersal.co.il lists files in an HTML grid (catID 2 = PriceFull, 5 = Stores),
+// Shufersal: prices.shufersal.co.il lists files in an HTML grid (catID 2 = PriceFull, 4 = PromoFull, 5 = Stores),
 // 20 rows a page, each with a signed Azure Blob link that expires after a few hours. The list is
 // read again on every run; the downloads are cached by file name, never by URL.
 import { request, decodeBody, cached } from '../http.mjs';
@@ -38,19 +38,21 @@ async function listCategory(catID) {
   return rows.concat(...rest);
 }
 
-let index; // Promise<Map(storeKey -> { name, url, stamp })>
+const indexes = {}; // kind -> Promise<Map(storeKey -> { name, url, stamp })>
+const CATEGORY = { PriceFull: 2, PromoFull: 4 };
 
-function priceIndex() {
-  index ??= listCategory(2).then((rows) => {
+function fileIndex(kind) {
+  indexes[kind] ??= listCategory(CATEGORY[kind]).then((rows) => {
     const byName = new Map(rows.map((r) => [r.name, r.url]));
-    const latest = latestPerStore(rows.map((r) => r.name));
+    const latest = latestPerStore(rows.map((r) => r.name), kind);
     const fresh = new Map();
     const cutoff = Date.now() - MAX_AGE_DAYS * 86400_000;
     for (const [k, f] of latest) if (Date.parse(stampToIso(f.stamp)) >= cutoff) fresh.set(k, { ...f, url: byName.get(f.name) });
     return fresh;
   });
-  return index;
+  return indexes[kind];
 }
+const priceIndex = () => fileIndex('PriceFull');
 
 /** Stores of the newest Stores file, as parsed records. */
 export async function listStores() {
@@ -72,6 +74,20 @@ export async function priceFullInfo(storeId) {
 export async function fetchPriceFull(storeId) {
   const f = (await priceIndex()).get(storeKey(storeId));
   if (!f) throw new Error(`shufersal: no PriceFull for store ${storeId}`);
+  const buf = await cached(id, f.name + '.gz', async () => (await request(f.url)).body);
+  return decodeBody(buf);
+}
+
+/** { file, updated } of the store's newest PromoFull (catID 4, at most 3 days old), or null. */
+export async function promoFullInfo(storeId) {
+  const f = (await fileIndex('PromoFull')).get(storeKey(storeId));
+  return f ? { file: f.name, updated: stampToIso(f.stamp) } : null;
+}
+
+/** The decoded XML text of the store's newest PromoFull. */
+export async function fetchPromoFull(storeId) {
+  const f = (await fileIndex('PromoFull')).get(storeKey(storeId));
+  if (!f) throw new Error(`shufersal: no PromoFull for store ${storeId}`);
   const buf = await cached(id, f.name + '.gz', async () => (await request(f.url)).body);
   return decodeBody(buf);
 }

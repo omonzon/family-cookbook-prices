@@ -34,9 +34,9 @@ function allFiles() {
 
 const download = (f) => cached(id, f.name, async () => (await request(`${BASE}/${f.path}/${encodeURIComponent(f.name)}`, { timeoutMs: 60_000 })).body);
 
-async function latest(storeId) {
+async function latest(storeId, kind = 'PriceFull') {
   const files = await allFiles();
-  const f = latestPerStore(files.map((x) => x.name)).get(storeKey(storeId));
+  const f = latestPerStore(files.map((x) => x.name), kind).get(storeKey(storeId));
   return f ? { ...f, path: files.find((x) => x.name === f.name).path } : null;
 }
 
@@ -54,5 +54,16 @@ export async function priceFullInfo(storeId) {
 export async function fetchPriceFull(storeId) {
   const f = await latest(storeId);
   if (!f) throw new Error(`carrefour: no PriceFull for store ${storeId}`);
+  return decodeBody(await download(f));
+}
+
+export async function promoFullInfo(storeId) {
+  const f = await latest(storeId, 'PromoFull');
+  return f ? { file: f.name, updated: stampToIso(f.stamp) } : null;
+}
+
+export async function fetchPromoFull(storeId) {
+  const f = await latest(storeId, 'PromoFull');
+  if (!f) throw new Error(`carrefour: no PromoFull for store ${storeId}`);
   return decodeBody(await download(f));
 }

@@ -16,7 +16,7 @@ export function makeLaib({ id, name, edi }) {
     return list.map((f) => f.fileName ?? f.FileName).filter(Boolean);
   }));
   const download = (fname) => cached(id, fname, async () => (await request(`${API}/${edi}/${encodeURIComponent(fname)}`, { timeoutMs: 60_000 })).body);
-  const latest = async (storeId) => latestPerStore(await files()).get(storeKey(storeId)) ?? null;
+  const latest = async (storeId, kind = 'PriceFull') => latestPerStore(await files(), kind).get(storeKey(storeId)) ?? null;
   return {
     id,
     name,
@@ -32,6 +32,15 @@ export function makeLaib({ id, name, edi }) {
     async fetchPriceFull(storeId) {
       const f = await latest(storeId);
       if (!f) throw new Error(`${id}: no PriceFull for store ${storeId}`);
+      return decodeBody(await download(f.name));
+    },
+    async promoFullInfo(storeId) {
+      const f = await latest(storeId, 'PromoFull');
+      return f ? { file: f.name, updated: stampToIso(f.stamp) } : null;
+    },
+    async fetchPromoFull(storeId) {
+      const f = await latest(storeId, 'PromoFull');
+      if (!f) throw new Error(`${id}: no PromoFull for store ${storeId}`);
       return decodeBody(await download(f.name));
     },
   };

@@ -60,9 +60,9 @@ export function makeCerberus({ id, name, username }) {
     return cached(id, fname, async () => (await request(`${BASE}/file/d/${encodeURIComponent(fname)}`, { headers: { Cookie: jar.header() }, timeoutMs: 60_000 })).body);
   }
 
-  async function latest(storeId) {
+  async function latest(storeId, kind = 'PriceFull') {
     const { names } = await getSession();
-    const f = latestPerStore(names).get(storeKey(storeId));
+    const f = latestPerStore(names, kind).get(storeKey(storeId));
     if (!f || Date.parse(stampToIso(f.stamp)) < Date.now() - MAX_AGE_DAYS * 86400_000) return null;
     return f;
   }
@@ -83,6 +83,15 @@ export function makeCerberus({ id, name, username }) {
     async fetchPriceFull(storeId) {
       const f = await latest(storeId);
       if (!f) throw new Error(`${id}: no PriceFull for store ${storeId}`);
+      return decodeBody(await download(f.name));
+    },
+    async promoFullInfo(storeId) {
+      const f = await latest(storeId, 'PromoFull');
+      return f ? { file: f.name, updated: stampToIso(f.stamp) } : null;
+    },
+    async fetchPromoFull(storeId) {
+      const f = await latest(storeId, 'PromoFull');
+      if (!f) throw new Error(`${id}: no PromoFull for store ${storeId}`);
       return decodeBody(await download(f.name));
     },
   };
