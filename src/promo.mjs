@@ -79,10 +79,13 @@ export function israelNow(d = new Date()) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
-/** Words of a description that make a deal conditional in a way a few words cannot carry. */
-const SKIP_WORDS = /קופון|שובר|דיגיטל|אפליקצי|אפלקצי|באתר|אונליין|משלוח|מעל\s*\d|זיכוי\s*אריזה|קיזוז\s*אריזה/;
+/**
+ * Words of a description that make a deal conditional in a way a few words cannot carry. "תו זהב" (Shufersal,
+ * 5% on its own brand under ClubID "0 - כלל הלקוחות") names a membership tier: who gets it is unclear, so skipped.
+ */
+const SKIP_WORDS = /קופון|שובר|דיגיטל|אפליקצי|אפלקצי|באתר|אונליין|משלוח|מעל\s*\d|זיכוי\s*אריזה|קיזוז\s*אריזה|תו\s*זהב/;
 /** Words that make it a club deal even under ClubID 0 (Tiv Taam writes "מועדון" only in the description). */
-const CLUB_WORDS = /מועדון|תו זהב|אשראי|מצטרפ/;
+const CLUB_WORDS = /מועדון|אשראי|מצטרפ/;
 const EMPLOYEES = /עובד/;
 
 /** true: a club deal, false: for everyone, null: not shown (an employees' club). */

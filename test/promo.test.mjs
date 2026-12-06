@@ -64,11 +64,17 @@ test('percent off, checked against the shelf price', () => {
   assert.equal(promoOf('7296073224907', shelf(30.9)), null);
 });
 
-test('club: by ClubID, by the description (Tiv Taam marks club deals under ClubID 0), "תו זהב"', () => {
+test('club: by ClubID, and by the description (Tiv Taam marks club deals under ClubID 0)', () => {
   assert.deepEqual(promoOf('8858271003068', shelf(9.9)), { text: 'מבצע מועדון: 6.90 ₪', club: true }); // Rami Levy ClubID expression
   assert.deepEqual(promoOf('7290019603689', shelf(27.9)), { text: 'מבצע מועדון: 16.90 ₪', club: true }); // Carrefour (2=מועדון קרפור אשראי|...)
   assert.deepEqual(promoOf('5010509414081', shelf(99.9)), { text: 'מבצע מועדון: 89.90 ₪', club: true }); // Tiv Taam "וויסקי 89.9 מועדון"
-  assert.deepEqual(promoOf('7290000000282', shelf(6.9)), { text: 'מבצע מועדון: 5% הנחה', club: true }); // Shufersal "תו זהב 5%"
+});
+
+test('skipped: Shufersal "תו זהב 5%" (a membership tier under ClubID "0 - כלל הלקוחות": who gets it is unclear)', () => {
+  assert.equal(promoOf('7290000000282', shelf(6.9)), null);
+  // The same promotion without those words would read as 5% off for everyone: the words alone decide.
+  const plain = XML.replace('תו זהב 5% הנחה מותג שופרסל', '5% הנחה מותג שופרסל');
+  assert.deepEqual(promoOf('7290000000282', shelf(6.9), { xml: plain }), { text: '5% הנחה', club: false });
 });
 
 test('skipped: coupons, no readable reward, employees club, packaging credits, no discount against the shelf', () => {
