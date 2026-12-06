@@ -1,7 +1,7 @@
 // Picks, for each priced dictionary id, the one store item that stands for it (data/match-rules.json):
 // the name STARTS with one of the rule's phrases, no negative word begins a word of the name,
 // the unit fits, the price per unit is plausible, weighted produce first where the rule says so,
-// the usual pack size first, and then the cheapest price per unit.
+// no unit-price outlier far under the median, the usual pack size first, and then the cheapest price per unit.
 import { readFileSync } from 'node:fs';
 import { measure } from './units.mjs';
 
@@ -76,6 +76,31 @@ function withBareCount(c) {
   return { ...c, m: { ...c.m, size, unitPrice: Math.round((c.it.price / size) * 100) / 100 } };
 }
 
+const OUTLIER_MIN_CANDIDATES = 4;
+const OUTLIER_FACTOR = 4;
+
+/**
+ * Drops candidates whose unit price is under a quarter of the median of the same unit: a pack size read
+ * wrongly ("18 ק"ג" for 1.8 kg) makes a product look far cheaper, and the cheapest wins. Only with at
+ * least 4 candidates of that unit, so a short list is left alone.
+ */
+export function dropOutliers(cands) {
+  const byUnit = new Map();
+  for (const c of cands) {
+    if (!byUnit.has(c.m.unit)) byUnit.set(c.m.unit, []);
+    byUnit.get(c.m.unit).push(c.m.unitPrice);
+  }
+  const floor = new Map();
+  for (const [unit, prices] of byUnit) {
+    if (prices.length < OUTLIER_MIN_CANDIDATES) continue;
+    const s = [...prices].sort((a, b) => a - b);
+    const mid = s.length >> 1;
+    const median = s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    floor.set(unit, median / OUTLIER_FACTOR);
+  }
+  return cands.filter((c) => !(c.m.unitPrice < (floor.get(c.m.unit) ?? 0)));
+}
+
 /** The best candidate for one rule among prepared items, or null. */
 export function pick(rule, prepared) {
   let cands = prepared.filter((c) => rule.starts.some((p) => startsWithWord(c.norm, p)) && !rule.not.some((w) => hasWordStart(c.norm, w)));
@@ -85,6 +110,7 @@ export function pick(rule, prepared) {
   if (rule.weighted === 'only') cands = cands.filter((c) => c.m.weighted);
   else if (rule.weighted === 'never') cands = cands.filter((c) => !c.m.weighted);
   else if (rule.weighted === 'prefer' && cands.some((c) => c.m.weighted)) cands = cands.filter((c) => c.m.weighted);
+  cands = dropOutliers(cands);
   if (rule.size) {
     const [lo, hi] = rule.size;
     const inRange = cands.filter((c) => c.m.weighted || (c.m.size >= lo && c.m.size <= hi));
