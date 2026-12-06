@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cityName, cityInText, isOnline, geocodeQuery, streetQuery, Geocoder, storeEntry, loadCbs } from '../src/stores.mjs';
+import { cityName, cityInText, isOnline, geocodeQuery, streetQuery, pickResult, Geocoder, storeEntry, loadCbs } from '../src/stores.mjs';
 
 const cbs = loadCbs();
 
@@ -42,6 +42,20 @@ test('geocodeQuery: real misses of the first run, rewritten', () => {
   assert.equal(geocodeQuery("1 רח' הרצל", 'אשדוד'), 'הרצל 1, אשדוד');
   assert.equal(geocodeQuery('42 שדרות י-ם', 'באר שבע'), 'שדרות ירושלים 42, באר שבע');
   assert.equal(geocodeQuery('https://www.quik.co.il', 'כפר סבא'), null);
+});
+
+test('pickResult: Nominatim\'s first hit in another town and town centres are skipped', () => {
+  // Real answer for "חנה סנש 20, חיפה" (Dec 2026): the first hit is a building in Hadera.
+  const list = [
+    { category: 'building', addresstype: 'building', lat: '32.4299051', lon: '34.9234', address: { city: 'חדרה' } },
+    { category: 'highway', addresstype: 'residential', lat: '32.8006170', lon: '34.99739', address: { city: 'חיפה' } },
+  ];
+  assert.deepEqual(pickResult(list, 'חנה סנש 20, חיפה'), { lat: 32.80062, lng: 34.99739 });
+  const town = [{ category: 'boundary', addresstype: 'city', lat: '32.0853', lon: '34.7818', address: { city: 'תל אביב-יפו' } }];
+  assert.equal(pickResult(town, 'אין כזה 1, תל אביב - יפו'), null);
+  const dashes = [{ category: 'highway', addresstype: 'road', lat: '32.07581', lon: '34.77431', address: { city: 'תל אביב-יפו' } }];
+  assert.deepEqual(pickResult(dashes, 'דיזנגוף 65, תל אביב - יפו'), { lat: 32.07581, lng: 34.77431 });
+  assert.equal(pickResult([], 'x, y'), null);
 });
 
 test('streetQuery: drop house numbers, keep the city', () => {

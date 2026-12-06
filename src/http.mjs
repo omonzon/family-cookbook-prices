@@ -2,7 +2,7 @@
 // a 30 s timeout, retries with backoff for network errors, 429 and 5xx (never for other 4xx),
 // and a raw/<date>/ cache so a rerun on the same day downloads nothing twice.
 import { gunzipSync, inflateRawSync } from 'node:zlib';
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -114,6 +114,35 @@ export function israelDate(d = new Date()) {
 
 export const RAW_ROOT = new URL('../raw/', import.meta.url);
 
+/**
+ * True for gzip, zip, a BOM, or XML text. An expired portal session answers a download with its
+ * HTML login page and status 200; that must fail the store, not be cached for the day.
+ */
+export function looksLikeDataFile(buf) {
+  if (!buf || buf.length < 2) return false;
+  if (buf[0] === 0x1f && buf[1] === 0x8b) return true;
+  if (buf[0] === 0x50 && buf[1] === 0x4b) return true;
+  if ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff)) return true;
+  if (buf[0] === 0x3c && buf[1] === 0x00) return true; // UTF-16 LE "<" without a BOM
+  const head = buf.toString('utf8', buf[0] === 0xef ? 3 : 0, 200).trimStart();
+  return head.startsWith('<') && !/^<!doctype html|^<html/i.test(head);
+}
+
+/** Deletes raw/<date>/ folders older than `keepDays` (each day is a few hundred MB). */
+export async function pruneRaw(keepDays = 3, { root = RAW_ROOT, today = israelDate() } = {}) {
+  const dir = root instanceof URL ? fileURLToPath(root) : root;
+  const cutoff = new Date(Date.parse(today) - keepDays * 86400_000).toISOString().slice(0, 10);
+  let names = [];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return [];
+  }
+  const old = names.filter((n) => /^\d{4}-\d{2}-\d{2}$/.test(n) && n < cutoff);
+  for (const n of old) await rm(join(dir, n), { recursive: true, force: true });
+  return old;
+}
+
 /** Cached bytes: raw/<date>/<chain>/<name>. `download` returns a Buffer; called only on a miss. */
 export async function cached(chain, name, download, { date = israelDate(), root = RAW_ROOT } = {}) {
   const safe = name.replace(/[^\w.\-]/g, '_');
@@ -122,6 +151,7 @@ export async function cached(chain, name, download, { date = israelDate(), root 
     return await readFile(path);
   } catch {
     const buf = await download();
+    if (!looksLikeDataFile(buf)) throw new Error(`${chain}: ${name} is not a data file (got "${buf.toString('utf8', 0, 60).replace(/\s+/g, ' ')}"), not cached`);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path + '.part', buf);
     await rename(path + '.part', path);

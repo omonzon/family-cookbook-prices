@@ -8,6 +8,7 @@ import { request } from './http.mjs';
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const RETRY_MISS_DAYS = 30;
 const GAP_MS = 1100;
+const CACHE_VERSION = 2;
 
 export function loadCbs(path = new URL('../data/cbs-settlements.json', import.meta.url)) {
   return JSON.parse(readFileSync(path, 'utf8')).codes;
@@ -62,10 +63,12 @@ export class Geocoder {
     this.left = maxLookups;
     this.gapMs = gapMs;
     this.now = now;
-    this.cache = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).entries : {};
+    // Entries from before the city check (no v: 2) are looked up again.
+    const saved = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).entries : {};
+    this.cache = Object.fromEntries(Object.entries(saved).filter(([, v]) => v.v === CACHE_VERSION));
+    this.dirty = Object.keys(this.cache).length !== Object.keys(saved).length;
     this.last = 0;
     this.stats = { hits: 0, lookups: 0, found: 0, missed: 0, skipped: 0 };
-    this.dirty = false;
   }
 
   async locate(query) {
@@ -99,10 +102,10 @@ export class Geocoder {
     this.dirty = true;
     if (hit) {
       this.stats.found++;
-      this.cache[key] = { lat: hit.lat, lng: hit.lng };
+      this.cache[key] = { lat: hit.lat, lng: hit.lng, v: CACHE_VERSION };
     } else {
       this.stats.missed++;
-      this.cache[key] = { miss: true, retryAfter: new Date(this.now() + RETRY_MISS_DAYS * 86400_000).toISOString().slice(0, 10) };
+      this.cache[key] = { v: CACHE_VERSION, miss: true, retryAfter: new Date(this.now() + RETRY_MISS_DAYS * 86400_000).toISOString().slice(0, 10) };
     }
     return hit;
   }
@@ -115,15 +118,33 @@ export class Geocoder {
   }
 }
 
-/** One Nominatim search, Israel only, first result. */
+const AREA_TYPES = new Set(['city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood', 'municipality', 'county', 'state', 'region', 'country', 'district']);
+const squash = (s) => String(s ?? '').replace(/["'״׳\s\-–.()]/g, '');
+
+/**
+ * The first Nominatim result (format jsonv2, with address details) that is a real place in the
+ * queried city: never a whole town or district (its centre would mislead "nearest stores"), and
+ * never a street of the same name in another town.
+ */
+export function pickResult(list, query) {
+  const city = squash(query.split(',').at(-1));
+  for (const r of Array.isArray(list) ? list : []) {
+    if (r.category === 'boundary' || r.category === 'place' || AREA_TYPES.has(r.addresstype)) continue;
+    const a = r.address ?? {};
+    const where = [a.city, a.town, a.village, a.municipality, a.suburb, a.hamlet].filter(Boolean).map(squash);
+    if (city && where.length && !where.some((w) => w.includes(city) || city.includes(w))) continue;
+    const lat = Math.round(Number(r.lat) * 1e5) / 1e5;
+    const lng = Math.round(Number(r.lon) * 1e5) / 1e5;
+    if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+  }
+  return null;
+}
+
+/** One Nominatim search, Israel only. */
 export async function nominatim(q) {
-  const url = `${NOMINATIM}?format=json&limit=1&countrycodes=il&q=${encodeURIComponent(q)}`;
+  const url = `${NOMINATIM}?format=jsonv2&addressdetails=1&limit=3&countrycodes=il&q=${encodeURIComponent(q)}`;
   const r = await request(url, { headers: { 'Accept-Language': 'he' }, retries: 1 });
-  const list = JSON.parse(r.body.toString('utf8'));
-  if (!Array.isArray(list) || !list.length) return null;
-  const lat = Math.round(Number(list[0].lat) * 1e5) / 1e5;
-  const lng = Math.round(Number(list[0].lon) * 1e5) / 1e5;
-  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  return pickResult(JSON.parse(r.body.toString('utf8')), q);
 }
 
 let cityNames;

@@ -11,6 +11,7 @@ import * as carrefour from './fetch/carrefour.mjs';
 import { ramilevi, yochananof, osherad, tivtaam } from './fetch/cerberus.mjs';
 import { victory } from './fetch/victory.mjs';
 import { parsePriceFull } from './parse.mjs';
+import { pruneRaw } from './http.mjs';
 import { loadRules, matchStore } from './match.mjs';
 import { loadCbs, storeEntry, isOnline, Geocoder } from './stores.mjs';
 import { validateStores, validatePrices, MAX_STORE_FILE_BYTES } from './validate.mjs';
@@ -100,6 +101,8 @@ export async function build(argv = process.argv.slice(2)) {
   const rules = loadRules();
   const cbs = loadCbs();
   const started = new Date();
+  const pruned = await pruneRaw(3);
+  if (pruned.length) console.log(`removed old downloads: raw/${pruned.join(', raw/')}`);
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(join(OUT, 'prices'), { recursive: true });
   const report = { started: started.toISOString(), chains: [], geocode: null, files: 0, bytes: 0, largest: 0, invalid: [] };

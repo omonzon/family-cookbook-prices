@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parsePriceFull, parseStores, parseFileName, latestPerStore, stampToIso, storeKey, decodeEntities } from '../src/parse.mjs';
-import { decodeBody } from '../src/http.mjs';
+import { decodeBody, looksLikeDataFile, pruneRaw } from '../src/http.mjs';
 import { parseListing, lastPage } from '../src/fetch/shufersal.mjs';
 import { namesOfDir, csrfOf } from '../src/fetch/cerberus.mjs';
 import { parsePage } from '../src/fetch/carrefour.mjs';
@@ -80,6 +82,24 @@ test('decodeBody: gzip, UTF-8 BOM, UTF-16 LE and BE', () => {
   const be = Buffer.from(s, 'utf16le');
   be.swap16();
   assert.equal(decodeBody(Buffer.concat([Buffer.from([0xfe, 0xff]), be])), s);
+});
+
+test('looksLikeDataFile: a login page is not a data file', () => {
+  assert.equal(looksLikeDataFile(gzipSync(Buffer.from('<a/>'))), true);
+  assert.equal(looksLikeDataFile(Buffer.from('<?xml version="1.0" encoding="UTF-8"?><Root/>')), true);
+  assert.equal(looksLikeDataFile(Buffer.from('﻿<?xml version="1.0"?><Root/>')), true);
+  assert.equal(looksLikeDataFile(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('<a/>', 'utf16le')])), true);
+  assert.equal(looksLikeDataFile(Buffer.from('<!DOCTYPE html><html><head><meta name="csrftoken" content="x"/>')), false);
+  assert.equal(looksLikeDataFile(Buffer.from('{"error":"expired"}')), false);
+  assert.equal(looksLikeDataFile(Buffer.alloc(0)), false);
+});
+
+test('pruneRaw: removes date folders older than the kept days only', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'raw-'));
+  for (const d of ['2026-11-30', '2026-12-02', '2026-12-03', '2026-12-06', 'notes']) mkdirSync(join(root, d));
+  const removed = await pruneRaw(3, { root, today: '2026-12-06' });
+  assert.deepEqual(removed, ['2026-11-30', '2026-12-02']);
+  assert.deepEqual(readdirSync(root).sort(), ['2026-12-03', '2026-12-06', 'notes']);
 });
 
 test('parseFileName: the chains\' name patterns', () => {
