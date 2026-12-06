@@ -28,6 +28,32 @@ test('the contract examples are valid', () => {
   assert.deepEqual(validatePrices(goodPrices(), { chain: 'shufersal', store: '001', dictionary: { flour: {}, lemon: {} } }), []);
 });
 
+test('prices: an optional promo { text, club } is valid', () => {
+  const d = goodPrices();
+  d.items.flour.promo = { text: '2 ב-8.90 ₪', club: false };
+  d.items.lemon.promo = { text: 'מבצע מועדון: 9.90 ₪ לק״ג', club: true };
+  assert.deepEqual(validatePrices(d, { chain: 'shufersal', store: '001', dictionary: { flour: {}, lemon: {} } }), []);
+});
+
+test('prices: a promo of the wrong shape is reported', () => {
+  const cases = [
+    [{ text: '', club: false }, /promo.text/],
+    [{ text: 'א'.repeat(41), club: false }, /promo.text/],
+    [{ text: 7, club: false }, /promo.text/],
+    [{ text: '2 ב-8.90 ₪' }, /promo.club/],
+    [{ text: '2 ב-8.90 ₪', club: 'true' }, /promo.club/],
+    [{ text: '2 ב-8.90 ₪', club: false, id: '123' }, /promo has fields outside the contract/],
+    ['2 ב-8.90 ₪', /promo must be an object/],
+    [null, /promo must be an object/],
+  ];
+  for (const [promo, re] of cases) {
+    const d = goodPrices();
+    d.items.flour.promo = promo;
+    const e = validatePrices(d, { chain: 'shufersal', store: '001', dictionary: { flour: {}, lemon: {} } });
+    assert.ok(e.some((x) => re.test(x)), `${JSON.stringify(promo)}: ${re} not reported: ${e}`);
+  }
+});
+
 test('stores.json: each rule', () => {
   const cases = [
     [(d) => (d.schema = 2), /schema/],

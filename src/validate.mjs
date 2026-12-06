@@ -7,6 +7,8 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v) => typeof v === 'string';
 
 export const MAX_STORE_FILE_BYTES = 60 * 1024;
+/** Longest promo text, in characters ("מבצע מועדון: 10 ב-100.90 ₪" is 26). */
+export const MAX_PROMO_TEXT = 40;
 
 export function validateStores(doc) {
   const e = [];
@@ -64,7 +66,17 @@ export function validatePrices(doc, { chain, store, dictionary } = {}) {
       if ('size' in it && !(isNum(it.size) && it.size > 0)) e.push(`${w}: size must be > 0`);
       if ('sizeUnit' in it && !['g', 'ml', 'each'].includes(it.sizeUnit)) e.push(`${w}: sizeUnit must be g, ml or each`);
     }
-    const extra = Object.keys(it).filter((k) => !['name', 'price', 'unit', 'unitPrice', 'size', 'sizeUnit', 'weighted'].includes(k));
+    if ('promo' in it) {
+      const p = it.promo;
+      if (!p || typeof p !== 'object' || Array.isArray(p)) e.push(`${w}: promo must be an object`);
+      else {
+        if (!isStr(p.text) || !p.text.trim() || p.text.length > MAX_PROMO_TEXT) e.push(`${w}: promo.text must be 1-${MAX_PROMO_TEXT} characters`);
+        if (typeof p.club !== 'boolean') e.push(`${w}: promo.club must be a boolean`);
+        const extraP = Object.keys(p).filter((k) => k !== 'text' && k !== 'club');
+        if (extraP.length) e.push(`${w}: promo has fields outside the contract: ${extraP.join(', ')}`);
+      }
+    }
+    const extra = Object.keys(it).filter((k) => !['name', 'price', 'unit', 'unitPrice', 'size', 'sizeUnit', 'weighted', 'promo'].includes(k));
     if (extra.length) e.push(`${w}: fields outside the contract: ${extra.join(', ')}`);
   }
   return e;
