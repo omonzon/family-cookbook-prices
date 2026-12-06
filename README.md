@@ -10,8 +10,9 @@ The file format is in [DATA_CONTRACT.md](DATA_CONTRACT.md).
 ## What runs where
 - **The pipeline runs on a home Windows PC** (Node 22 or later, no dependencies). From GitHub's US runners
   only Shufersal answers (see the `Probe` workflow), so the job needs an Israeli IP.
-- **`npm run build`** downloads each chain's Stores and PriceFull files (cached in `raw/<date>/`, not in
-  git), matches items to the dictionary, writes `out/stores.json` and `out/prices/<chain>/<storeId>.json`,
+- **`npm run build`** downloads each chain's Stores, PriceFull and PromoFull files (cached in `raw/<date>/`,
+  not in git), matches items to the dictionary, adds a short display-only promotion text to a matched item
+  when its chain has an active deal on that very product (`src/promo.mjs`), writes `out/stores.json` and `out/prices/<chain>/<storeId>.json`,
   validates every file against the contract and prints a run report (also `out/report.json`).
 - **`npm run publish`** puts `out/` into ONE commit on an orphan `data` branch (built in `.publish/`, never
   in your working tree) and force-pushes it, so the branch never grows. GitHub Pages serves that branch at
@@ -75,8 +76,11 @@ or when publish refuses because the new run has fewer than half of the published
 data then stays as it was. Check `logs/last-run.txt`.
 
 ## Limitations
-- **Indicative prices.** Shelf prices from the chains' PriceFull files: no promotions, no club prices, and
-  a file can be up to a day old (`updated` in each file is the time of the chain's file).
+- **Indicative prices.** Shelf prices from the chains' PriceFull files, and a file can be up to a day old
+  (`updated` in each file is the time of the chain's file). Promotions are display text only (`promo`), never
+  part of a price; deals the structured fields cannot express reliably (coupons, buy X get Y, minimum
+  basket or weight, some days or hours, app/online deals, Yochananof's employees' club, Shufersal's
+  "תו זהב") are left out, and a deal's purchase limit ("מוגבל ל3") is not shown.
 - **Matching is by name rules** (`data/match-rules.json`): the name must start with the ingredient's words,
   derived products are excluded, and the cheapest price per kg / litre / unit wins. It picks a sensible
   item, not necessarily the one a person would buy (for example the cheapest brand). Each decision that is
@@ -89,7 +93,8 @@ data then stays as it was. Check `logs/last-run.txt`.
 ## Add a chain
 1. Write `src/fetch/<chain>.mjs` exporting `id` (lower-case ASCII, also add it to DATA_CONTRACT.md), `name`
    (Hebrew), `listStores()` (parsed Stores records), `priceFullInfo(storeId)` (`{ file, updated }` or null)
-   and `fetchPriceFull(storeId)` (the decoded XML). Use `request`, `cached` and `decodeBody` from
+   and `fetchPriceFull(storeId)` (the decoded XML), and optionally `promoFullInfo` / `fetchPromoFull` the
+   same way for the store's PromoFull file. Use `request`, `cached` and `decodeBody` from
    `src/http.mjs`, and `parseStores`, `latestPerStore`, `stampToIso` from `src/parse.mjs`. Cerberus and
    laibcatalog chains need only one line each (`makeCerberus` / `makeLaib`).
 2. Add it to `CHAINS` in `src/build.mjs`.
