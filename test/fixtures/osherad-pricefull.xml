@@ -119,6 +119,25 @@
       <ItemStatus/>
     </Item>
 <Item>
+      <PriceUpdateTime>2024-09-24T16:20:14.000</PriceUpdateTime>
+      <ItemCode>7290009000115</ItemCode>
+      <LastSaleDateTime>2026-12-04T13:31:48.000</LastSaleDateTime>
+      <ItemType>1</ItemType>
+      <ItemName>עגבניות שרי</ItemName>
+      <ManufactureName>אראל תוצרת חקלאית בע</ManufactureName>
+      <ManufactureCountry>ישראל</ManufactureCountry>
+      <ManufactureItemDescription>עגבניות שרי</ManufactureItemDescription>
+      <UnitQty>יחידות</UnitQty>
+      <Quantity>1.00</Quantity>
+      <UnitOfMeasure>יחידה   </UnitOfMeasure>
+      <bIsWeighted>1</bIsWeighted>
+      <QtyInPackage>לא ידוע</QtyInPackage>
+      <ItemPrice>19.90</ItemPrice>
+      <UnitOfMeasurePrice>19.90</UnitOfMeasurePrice>
+      <AllowDiscount>1</AllowDiscount>
+      <ItemStatus/>
+    </Item>
+<Item>
       <PriceUpdateTime>2025-07-21T14:33:48.000</PriceUpdateTime>
       <ItemCode>7290017617831</ItemCode>
       <LastSaleDateTime>2026-12-04T14:04:56.000</LastSaleDateTime>
@@ -172,25 +191,6 @@
       <QtyInPackage>לא ידוע</QtyInPackage>
       <ItemPrice>6.90</ItemPrice>
       <UnitOfMeasurePrice>6.90</UnitOfMeasurePrice>
-      <AllowDiscount>1</AllowDiscount>
-      <ItemStatus/>
-    </Item>
-<Item>
-      <PriceUpdateTime>2015-01-01T00:00:00.000</PriceUpdateTime>
-      <ItemCode>7290001209103</ItemCode>
-      <LastSaleDateTime>2026-12-04T10:51:16.000</LastSaleDateTime>
-      <ItemType>1</ItemType>
-      <ItemName>חזה עוף טחון עטרה 50</ItemName>
-      <ManufactureName>עטרה</ManufactureName>
-      <ManufactureCountry>ישראל</ManufactureCountry>
-      <ManufactureItemDescription>חזה עוף טחון עטרה 50</ManufactureItemDescription>
-      <UnitQty>גרם</UnitQty>
-      <Quantity>500.00</Quantity>
-      <UnitOfMeasure>100 גרם</UnitOfMeasure>
-      <bIsWeighted>0</bIsWeighted>
-      <QtyInPackage>לא ידוע</QtyInPackage>
-      <ItemPrice>12.90</ItemPrice>
-      <UnitOfMeasurePrice>2.58</UnitOfMeasurePrice>
       <AllowDiscount>1</AllowDiscount>
       <ItemStatus/>
     </Item>
@@ -1145,6 +1145,25 @@
       <ItemStatus/>
     </Item>
 <Item>
+      <PriceUpdateTime>2024-11-03T06:35:47.000</PriceUpdateTime>
+      <ItemCode>7290002804765</ItemCode>
+      <LastSaleDateTime>2026-10-07T18:06:00.000</LastSaleDateTime>
+      <ItemType>1</ItemType>
+      <ItemName>חזה עוף קפוא דליקטסו</ItemName>
+      <ManufactureName>יסכה</ManufactureName>
+      <ManufactureCountry>ישראל</ManufactureCountry>
+      <ManufactureItemDescription>חזה עוף קפוא דליקטסו</ManufactureItemDescription>
+      <UnitQty>יחידות</UnitQty>
+      <Quantity>1.00</Quantity>
+      <UnitOfMeasure>יחידה   </UnitOfMeasure>
+      <bIsWeighted>1</bIsWeighted>
+      <QtyInPackage>לא ידוע</QtyInPackage>
+      <ItemPrice>36.90</ItemPrice>
+      <UnitOfMeasurePrice>36.90</UnitOfMeasurePrice>
+      <AllowDiscount>1</AllowDiscount>
+      <ItemStatus/>
+    </Item>
+<Item>
       <PriceUpdateTime>2026-10-25T10:49:19.000</PriceUpdateTime>
       <ItemCode>7290014758544</ItemCode>
       <LastSaleDateTime>2026-12-03T18:38:44.000</LastSaleDateTime>
@@ -1179,25 +1198,6 @@
       <QtyInPackage>לא ידוע</QtyInPackage>
       <ItemPrice>11.90</ItemPrice>
       <UnitOfMeasurePrice>11.90</UnitOfMeasurePrice>
-      <AllowDiscount>1</AllowDiscount>
-      <ItemStatus/>
-    </Item>
-<Item>
-      <PriceUpdateTime>2026-10-14T14:27:32.000</PriceUpdateTime>
-      <ItemCode>7290117767887</ItemCode>
-      <LastSaleDateTime>2026-10-15T12:57:28.000</LastSaleDateTime>
-      <ItemType>1</ItemType>
-      <ItemName>עגבניות קוביות אלטו</ItemName>
-      <ManufactureName>פגר די ג'ררדו</ManufactureName>
-      <ManufactureCountry>איטליה</ManufactureCountry>
-      <ManufactureItemDescription>עגבניות קוביות אלטו</ManufactureItemDescription>
-      <UnitQty>לא ידוע</UnitQty>
-      <Quantity>400.00</Quantity>
-      <UnitOfMeasure>240 גרם</UnitOfMeasure>
-      <bIsWeighted>0</bIsWeighted>
-      <QtyInPackage>לא ידוע</QtyInPackage>
-      <ItemPrice>4.90</ItemPrice>
-      <UnitOfMeasurePrice>0.01</UnitOfMeasurePrice>
       <AllowDiscount>1</AllowDiscount>
       <ItemStatus/>
     </Item>

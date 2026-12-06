@@ -85,7 +85,8 @@ function sizeFromFields(item) {
  */
 export function measure(item) {
   const price = typeof item.price === 'number' && item.price > 0 ? item.price : null;
-  if (item.weighted && unitKind(item.unitQty) !== 'each') {
+  // bIsWeighted means sold by weight: the price is per kg even where UnitQty says "יחידות" (Osher Ad).
+  if (item.weighted) {
     return { weighted: true, unit: 'kg', unitPrice: price === null ? null : round(price), size: null, sizeUnit: null };
   }
   const fromName = sizeFromName(item.name);

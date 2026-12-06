@@ -49,6 +49,13 @@ test('measure: weighted produce is priced per kg and has no pack size', () => {
   assert.deepEqual(got, { weighted: true, unit: 'kg', unitPrice: 6.7, size: null, sizeUnit: null });
 });
 
+test('measure: weighted with UnitQty "יחידות" (Osher Ad) is still per kg', () => {
+  const got = measure({ name: 'עגבניה', quantity: 1, unitQty: 'יחידות', unitOfMeasure: 'יחידה', weighted: true, price: 6.9 });
+  assert.equal(got.weighted, true);
+  assert.equal(got.unit, 'kg');
+  assert.equal(got.unitPrice, 6.9);
+});
+
 test('measure: unknown everything gives a null unitPrice, not a guess', () => {
   const got = measure({ name: 'מארז מתנה', quantity: null, unitQty: 'לא ידוע', unitOfMeasure: '', price: 49.9 });
   assert.equal(got.unitPrice, null);
