@@ -128,13 +128,24 @@ export function toContractItem(c) {
   return { name: it.name, price: Math.round(it.price * 100) / 100, unit: m.unit, unitPrice: m.unitPrice, size: m.size, sizeUnit: m.sizeUnit };
 }
 
-/** All rules against one store's items -> { id: contract item }. */
-export function matchStore(items, rules) {
+/**
+ * All rules against one store's items -> { id: { item, code, shelf } }: the contract item, the chosen shelf
+ * product's item code, and its raw price as the chain lists it ({ price, weighted, perKg }), so a promotion
+ * can be tied to exactly this product (src/promo.mjs).
+ */
+export function matchStoreDetailed(items, rules) {
   const prepared = prepare(items);
   const out = {};
   for (const rule of Object.values(rules)) {
     const c = pick(rule, prepared);
-    if (c) out[rule.id] = toContractItem(c);
+    if (!c) continue;
+    const perKg = c.m.weighted && Math.abs(c.m.unitPrice - c.it.price) < 0.005;
+    out[rule.id] = { item: toContractItem(c), code: c.it.code ?? '', shelf: { price: c.it.price, weighted: c.m.weighted, perKg } };
   }
   return out;
+}
+
+/** All rules against one store's items -> { id: contract item }. */
+export function matchStore(items, rules) {
+  return Object.fromEntries(Object.entries(matchStoreDetailed(items, rules)).map(([id, d]) => [id, d.item]));
 }
