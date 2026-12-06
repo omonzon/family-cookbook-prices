@@ -5,7 +5,7 @@ import { parsePromoFull, codeKey, offersByCode, bestPromo, attachPromos, israelN
 import { matchStoreDetailed, compileRules } from '../src/match.mjs';
 
 // promofull-mixed.xml: real <Promotion> blocks cut byte for byte from the chains' PromoFull files of
-// 6.12.2026 (scripts in the PR description), one or more per chain, each a case below. The shelf prices
+// 6.12.2026 (at most 3 items kept per block), one or more per chain, each a case below. The shelf prices
 // are the same store's PriceFull prices of that day.
 const XML = readFileSync(new URL('./fixtures/promofull-mixed.xml', import.meta.url), 'utf8');
 const NOW = '2026-12-06T12:00';
