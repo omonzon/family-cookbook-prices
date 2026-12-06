@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cityName, cityInText, isOnline, geocodeQuery, Geocoder, storeEntry, loadCbs } from '../src/stores.mjs';
+import { cityName, cityInText, isOnline, geocodeQuery, streetQuery, Geocoder, storeEntry, loadCbs } from '../src/stores.mjs';
 
 const cbs = loadCbs();
 
@@ -34,6 +34,21 @@ test('geocodeQuery: address + city, unknown addresses skipped', () => {
   assert.equal(geocodeQuery('unknown', 'ירושלים'), null);
   assert.equal(geocodeQuery('', 'ירושלים'), null);
   assert.equal(geocodeQuery('האומן,15', 'ירושלים'), 'האומן,15, ירושלים');
+});
+
+test('geocodeQuery: real misses of the first run, rewritten', () => {
+  assert.equal(geocodeQuery('121 שדרות ירושליים', 'ראשון לציון'), 'שדרות ירושליים 121, ראשון לציון');
+  assert.equal(geocodeQuery('16 שד.האורנים', 'תל אביב - יפו'), 'שדרות האורנים 16, תל אביב - יפו');
+  assert.equal(geocodeQuery("1 רח' הרצל", 'אשדוד'), 'הרצל 1, אשדוד');
+  assert.equal(geocodeQuery('42 שדרות י-ם', 'באר שבע'), 'שדרות ירושלים 42, באר שבע');
+  assert.equal(geocodeQuery('https://www.quik.co.il', 'כפר סבא'), null);
+});
+
+test('streetQuery: drop house numbers, keep the city', () => {
+  assert.equal(streetQuery('הבנים 46, הרצליה'), 'הבנים, הרצליה');
+  assert.equal(streetQuery('גרפית 4-6, תל אביב - יפו'), 'גרפית, תל אביב - יפו');
+  assert.equal(streetQuery('א.ת שילת'), null);
+  assert.equal(streetQuery(null), null);
 });
 
 test('Geocoder: cache hits, cached misses until retry date, lookup budget, saved file', async () => {

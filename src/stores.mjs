@@ -29,10 +29,23 @@ export function isOnline(store) {
 /** The geocoding query for a store, or null when the address cannot be placed. */
 export function geocodeQuery(address, city) {
   const a = String(address ?? '').replace(/\s+/g, ' ').replace(/^unknown$/i, '').trim();
-  if (!a || !city || /^\d+$/.test(a)) return null;
-  // "רחוב X" -> "X"; an address that already ends with the city is fine as it is.
-  const clean = a.replace(/^רח(?:וב|')?\s+/, '').replace(/,\s*$/, '');
+  if (!a || !city || /^\d+$/.test(a) || /https?:|www\./i.test(a)) return null;
+  const clean = a
+    .replace(/(^|\s)רח(?:וב|['׳])\s*/g, '$1') // "רחוב X", "רח' X" -> "X"
+    .replace(/(^|\s)שד(?:רות|['׳.])\s*/g, '$1שדרות ') // "שד.הארזים" -> "שדרות הארזים"
+    .replace(/\bי-ם\b|(?<![א-ת])י-ם(?![א-ת])/g, 'ירושלים')
+    .replace(/^(\d+(?:-\d+)?)\s+(.+)$/, '$2 $1') // "121 שדרות ירושלים" -> "שדרות ירושלים 121"
+    .replace(/\s+/g, ' ')
+    .replace(/,\s*$/, '')
+    .trim();
   return clean.includes(city) ? clean : `${clean}, ${city}`;
+}
+
+/** The same query without house numbers ("הבנים 46, הרצליה" -> "הבנים, הרצליה"): street level. */
+export function streetQuery(query) {
+  if (!query) return null;
+  const q = query.replace(/(^|[\s,])\d+(?:[-/]\d+)?(?=[\s,]|$)/g, '$1').replace(/\s+,/g, ',').replace(/\s+/g, ' ').trim();
+  return q !== query && /[א-ת]{2}.*,/.test(q) ? q : null;
 }
 
 export class Geocoder {
@@ -125,7 +138,9 @@ export function cityInText(text, cbs) {
 export async function storeEntry(chain, s, { cbs, geocoder }) {
   const city = cityName(s.city, cbs) || cityInText(`${s.name} ${s.address}`, cbs);
   const out = { chain, id: s.id, name: s.name.replace(/\s+/g, ' ').trim(), city, address: s.address === 'unknown' ? '' : s.address };
-  const pos = geocoder ? await geocoder.locate(geocodeQuery(s.address, city)) : null;
+  const q = geocodeQuery(s.address, city);
+  // Street level when the house number is unknown to OpenStreetMap: good enough for "nearest stores".
+  const pos = geocoder ? ((await geocoder.locate(q)) ?? (await geocoder.locate(streetQuery(q)))) : null;
   if (pos) {
     out.lat = pos.lat;
     out.lng = pos.lng;

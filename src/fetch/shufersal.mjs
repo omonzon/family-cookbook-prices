@@ -12,7 +12,8 @@ const MAX_AGE_DAYS = 3;
 /** Rows of one listing page: [{ url, name }]. */
 export function parseListing(html) {
   const out = [];
-  for (const m of html.matchAll(/<tr class="webgrid-(?:alternating-)?row-style">([\s\S]*?)<\/tr>/g)) {
+  // Rows alternate between class "webgrid-row-style" and "webgrid-alternating-row".
+  for (const m of html.matchAll(/<tr\s+class="webgrid-(?:row-style|alternating-row(?:-style)?)"\s*>([\s\S]*?)<\/tr>/g)) {
     const url = /<a href="([^"]+)"/.exec(m[1])?.[1]?.replace(/&amp;/g, '&');
     const tds = [...m[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map((x) => x[1].trim());
     const fname = tds.find((t) => /^(PriceFull|Price|Promo|PromoFull|Stores)\d/.test(t));
