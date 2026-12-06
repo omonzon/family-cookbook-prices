@@ -51,8 +51,9 @@ Other scripts:
 
 **Geocoding**: store addresses are placed once through Nominatim (OpenStreetMap), at most one request a
 second, and cached in `data/geocache.json`, which is committed. Later runs only look up new addresses;
-failed lookups are retried after 30 days. A store that cannot be placed stays in `stores.json` without
-`lat`/`lng`. Commit the updated `data/geocache.json` now and then.
+failed lookups are retried after 30 days. A result counts only when it lies in the store's city and is
+not just the centre of a town or district; when the house number is unknown, the street is used. A store
+that cannot be placed stays in `stores.json` without `lat`/`lng`. Commit the updated `data/geocache.json` now and then.
 
 ## Daily job (Task Scheduler)
 Register it once from a PowerShell window in the repository folder (this README does not register it for

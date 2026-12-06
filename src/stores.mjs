@@ -8,7 +8,7 @@ import { request } from './http.mjs';
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const RETRY_MISS_DAYS = 30;
 const GAP_MS = 1100;
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 
 export function loadCbs(path = new URL('../data/cbs-settlements.json', import.meta.url)) {
   return JSON.parse(readFileSync(path, 'utf8')).codes;
@@ -65,7 +65,8 @@ export class Geocoder {
     this.now = now;
     // Entries from before the city check (no v: 2) are looked up again.
     const saved = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).entries : {};
-    this.cache = Object.fromEntries(Object.entries(saved).filter(([, v]) => v.v === CACHE_VERSION));
+    // Hits from v2 stay valid; misses before v3 (stricter city names) are retried.
+    this.cache = Object.fromEntries(Object.entries(saved).filter(([, v]) => (v.miss ? v.v >= CACHE_VERSION : v.v >= 2)));
     this.dirty = Object.keys(this.cache).length !== Object.keys(saved).length;
     this.last = 0;
     this.stats = { hits: 0, lookups: 0, found: 0, missed: 0, skipped: 0 };
@@ -119,7 +120,8 @@ export class Geocoder {
 }
 
 const AREA_TYPES = new Set(['city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood', 'municipality', 'county', 'state', 'region', 'country', 'district']);
-const squash = (s) => String(s ?? '').replace(/["'״׳\s\-–.()]/g, '');
+// OSM writes "תל־אביב–יפו" (maqaf, en dash); the CBS table "תל אביב - יפו".
+const squash = (s) => String(s ?? '').replace(/["'״׳\s\-–—־.()]/g, '');
 
 /**
  * The first Nominatim result (format jsonv2, with address details) that is a real place in the
@@ -129,9 +131,11 @@ const squash = (s) => String(s ?? '').replace(/["'״׳\s\-–.()]/g, '');
 export function pickResult(list, query) {
   const city = squash(query.split(',').at(-1));
   for (const r of Array.isArray(list) ? list : []) {
-    if (r.category === 'boundary' || r.category === 'place' || AREA_TYPES.has(r.addresstype)) continue;
+    // category "place" also covers house-number nodes (addresstype "place"); areas are told by addresstype.
+    if (r.category === 'boundary' || AREA_TYPES.has(r.addresstype)) continue;
     const a = r.address ?? {};
-    const where = [a.city, a.town, a.village, a.municipality, a.suburb, a.hamlet].filter(Boolean).map(squash);
+    // A village inside a regional council often has only `municipality` (the council): no check then.
+    const where = [a.city, a.town, a.village, a.hamlet, a.suburb].filter(Boolean).map(squash);
     if (city && where.length && !where.some((w) => w.includes(city) || city.includes(w))) continue;
     const lat = Math.round(Number(r.lat) * 1e5) / 1e5;
     const lng = Math.round(Number(r.lon) * 1e5) / 1e5;

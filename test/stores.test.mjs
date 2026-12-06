@@ -56,6 +56,10 @@ test('pickResult: Nominatim\'s first hit in another town and town centres are sk
   const dashes = [{ category: 'highway', addresstype: 'road', lat: '32.07581', lon: '34.77431', address: { city: 'תל אביב-יפו' } }];
   assert.deepEqual(pickResult(dashes, 'דיזנגוף 65, תל אביב - יפו'), { lat: 32.07581, lng: 34.77431 });
   assert.equal(pickResult([], 'x, y'), null);
+  // Real answers: OSM spells "תל־אביב–יפו"; a house node is category "place"; a moshav has only its council.
+  assert.deepEqual(pickResult([{ category: 'amenity', addresstype: 'amenity', lat: '32.1', lon: '34.8', address: { city: 'תל־אביב–יפו' } }], 'בני אפרים 209, תל אביב - יפו'), { lat: 32.1, lng: 34.8 });
+  assert.deepEqual(pickResult([{ category: 'place', addresstype: 'place', lat: '31.97', lon: '34.8', address: { city: 'ראשון לציון' } }], 'נווה דקלים 44, ראשון לציון'), { lat: 31.97, lng: 34.8 });
+  assert.deepEqual(pickResult([{ category: 'highway', addresstype: 'tertiary', lat: '32.2', lon: '34.97', address: { municipality: 'מועצה אזורית דרום השרון' } }], 'הדר 84, מתן'), { lat: 32.2, lng: 34.97 });
 });
 
 test('streetQuery: drop house numbers, keep the city', () => {
